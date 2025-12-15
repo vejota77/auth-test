@@ -47,6 +47,8 @@ class User(db.Model):
 def home():
     """Página inicial. Mostra se o usuário está logado ou não."""
     username = session.get("username")  # pega da sessão (se existir)
+    
+    
     return render_template("home.html", username=username)
 
 
@@ -89,6 +91,12 @@ def register():
     return render_template("register.html")
 
 
+@app.route("/index", methods=["GET", "POST"])
+def index():
+   
+   return render_template("index.html")
+
+@app.route("/"  , methods=["GET", "POST"])
 @app.route("/login", methods=["GET", "POST"])
 def login():
     """
@@ -115,11 +123,13 @@ def login():
             return render_template("login.html")
 
         # sucesso: grava dados mínimos na sessão
+        
         session["user_id"] = user.id
         session["username"] = user.username
-        flash(f"Bem-vindo, {user.username}!", "success")
-        return redirect(url_for("home"))
+        #flash(f"Bem-vindo, {user.username}!", "success")
+        #return redirect(url_for("home"))
 
+        return render_template("index.html")
     return render_template("login.html")
 
 

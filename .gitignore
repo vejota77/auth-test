@@ -1,3 +1,5 @@
 instance/
 *.db
-auth.db
+__pycache__/
+*.py[cod]
+.env

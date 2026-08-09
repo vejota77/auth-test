@@ -1,3 +1,9 @@
 instance/
 *.db
 auth.db
+.env
+.venv/
+.uv-python/
+__pycache__/
+*.pyc
+.pytest_cache/

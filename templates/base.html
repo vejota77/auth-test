@@ -7,19 +7,26 @@
 <link rel="stylesheet" href="https://unpkg.com/modern-css-reset/dist/reset.min.css">
 <style>
 body { font-family: system-ui, Arial, sans-serif; background:#0f172a; color:#e2e8f0; }
-.container { max-width: 420px; margin: 48px auto; padding: 24px; background:#111827; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.container { max-width: 520px; margin: 48px auto; padding: 24px; background:#111827; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 h1, h2 { margin: 0 0 16px; }
 a { color: #93c5fd; text-decoration: none; }
 form { display: grid; gap: 12px; }
 label { font-size: .95rem; }
-input { padding: 10px 12px; border-radius: 10px; border: 1px solid #374151; background:#0b1220; color:#e5e7eb; }
+input, textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid #374151; background:#0b1220; color:#e5e7eb; font-family: inherit; }
 button { padding: 10px 14px; border: 0; border-radius: 10px; background:#3b82f6; color:white; cursor:pointer; }
+button.danger { background:#7f1d1d; }
 .row { display:flex; justify-content: space-between; gap: 12px; }
 .flash { padding:10px 12px; border-radius:8px; margin:8px 0; font-size:.95rem; }
 .flash.error { background:#7f1d1d; color:#fecaca; }
 .flash.success { background:#065f46; color:#a7f3d0; }
 .muted { color:#94a3b8; font-size:.9rem; }
-nav { text-align:center; margin-top:8px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.75rem; font-weight:600; }
+.badge.admin { background:#7c2d12; color:#fed7aa; }
+.badge.user { background:#1e3a8a; color:#bfdbfe; }
+table { width:100%; border-collapse: collapse; margin-top: 12px; }
+th, td { text-align:left; padding:8px; border-bottom:1px solid #374151; font-size:.9rem; }
+.secret-item { background:#0b1220; border:1px solid #374151; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+nav { text-align:center; margin-top:16px; }
 </style>
 </head>
 <body>
@@ -37,10 +44,13 @@ nav { text-align:center; margin-top:8px; }
 
 
 <nav class="muted">
-<a href="{{ url_for('home') }}">Home</a> ·
-<a href="{{ url_for('register') }}">Cadastro</a> ·
-<a href="{{ url_for('login') }}">Login</a> ·
-<a href="{{ url_for('logout') }}">Logout</a>
+{% if current_user %}
+<a href="{{ url_for('main.home') }}">Home</a> ·
+<a href="{{ url_for('auth.logout') }}">Sair</a>
+{% else %}
+<a href="{{ url_for('auth.login') }}">Login</a> ·
+<a href="{{ url_for('auth.register') }}">Cadastro</a>
+{% endif %}
 </nav>
 </div>
 </body>

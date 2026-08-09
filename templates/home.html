@@ -1,17 +1,11 @@
 {% extends 'base.html' %}
-{% block title %}Login{% endblock %}
+{% block title %}Início{% endblock %}
 {% block content %}
-<h1>Entrar</h1>
-<form method="post">
-<label for="login_id">Usuário ou E-mail</label>
-<input id="login_id" name="login_id" placeholder="usuario ou voce@exemplo.com" required />
+<h1>Olá, {{ current_user.username }}</h1>
+<p class="muted">Você está autenticado.</p>
 
-
-<label for="password">Senha</label>
-<input id="password" name="password" type="password" required />
-
-
-<button type="submit">Entrar</button>
-</form>
-<p class="muted">Não tem conta? <a href="{{ url_for('register') }}">Cadastre-se</a>.</p>
+<table>
+<tr><th>Usuário</th><td>{{ current_user.username }}</td></tr>
+<tr><th>E-mail</th><td>{{ current_user.email }}</td></tr>
+</table>
 {% endblock %}

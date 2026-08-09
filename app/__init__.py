@@ -7,7 +7,7 @@ from .extensions import db
 
 def create_app(test_config: dict | None = None) -> Flask:
     """Create and configure the Flask application."""
-    app = Flask(__name__)
+    app = Flask(__name__, template_folder="../templates")
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY", "development-only-secret"),
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", "sqlite:///auth.db"),

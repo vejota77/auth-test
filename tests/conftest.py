@@ -1,4 +1,5 @@
 import pytest
+from cryptography.fernet import Fernet
 
 
 @pytest.fixture
@@ -7,6 +8,7 @@ def app(monkeypatch, tmp_path):
     geradas na hora (nunca reaproveitando nada de produção)."""
     db_path = tmp_path / "test.db"
     monkeypatch.setenv("SECRET_KEY", "test-secret-key-nao-usar-em-producao")
+    monkeypatch.setenv("SECRET_ENCRYPTION_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
     monkeypatch.setenv("FLASK_DEBUG", "0")
 

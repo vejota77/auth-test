@@ -1,3 +1,5 @@
+import datetime
+
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from extensions import db
@@ -25,6 +27,8 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default=ROLE_USER, server_default=ROLE_USER)
 
+    secrets = db.relationship("Secret", backref="owner", cascade="all, delete-orphan")
+
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)
 
@@ -37,3 +41,23 @@ class User(db.Model):
 
     def __repr__(self) -> str:
         return f"<User {self.username} role={self.role}>"
+
+
+class Secret(db.Model):
+    """
+    Um segredo de texto do usuário, armazenado cifrado (não apenas com hash
+    — hash é unidirecional e não serviria aqui, pois o usuário precisa poder
+    ler o valor de volta). Ver crypto_utils.py.
+    """
+
+    __tablename__ = "secrets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    ciphertext = db.Column(db.Text, nullable=False)
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.datetime.now(datetime.timezone.utc)
+    )
+
+    def __repr__(self) -> str:
+        return f"<Secret id={self.id} user_id={self.user_id}>"

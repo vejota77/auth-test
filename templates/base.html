@@ -46,6 +46,7 @@ nav { text-align:center; margin-top:16px; }
 <nav class="muted">
 {% if current_user %}
 <a href="{{ url_for('main.home') }}">Home</a> ·
+<a href="{{ url_for('secrets.view') }}">Meus segredos</a> ·
 {% if current_user.is_admin %}<a href="{{ url_for('admin.panel') }}">Admin</a> ·{% endif %}
 <a href="{{ url_for('auth.logout') }}">Sair</a>
 {% else %}

@@ -2,6 +2,7 @@ import os
 
 from flask import Flask, g, render_template, session
 
+from cli import promote_admin_command
 from config import load_config
 from extensions import db
 from models import User
@@ -11,6 +12,7 @@ def create_app() -> Flask:
     app = Flask(__name__)
     load_config(app)
     db.init_app(app)
+    app.cli.add_command(promote_admin_command)
 
     with app.app_context():
         os.makedirs(os.path.join(app.root_path, "instance"), exist_ok=True)
@@ -34,13 +36,19 @@ def register_hooks(app: Flask) -> None:
     def inject_user():
         return {"current_user": g.get("user")}
 
+    @app.errorhandler(403)
+    def forbidden(_error):
+        return render_template("403.html"), 403
+
 
 def register_blueprints(app: Flask) -> None:
+    from blueprints.admin import bp as admin_bp
     from blueprints.auth import bp as auth_bp
     from blueprints.main import bp as main_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
 
 
 if __name__ == "__main__":

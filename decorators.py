@@ -8,7 +8,9 @@ acesso.
 """
 from functools import wraps
 
-from flask import flash, g, redirect, url_for
+from flask import abort, flash, g, redirect, url_for
+
+from models import ROLE_ADMIN
 
 
 def login_required(view):
@@ -17,6 +19,23 @@ def login_required(view):
         if g.get("user") is None:
             flash("Faça login para continuar.", "error")
             return redirect(url_for("auth.login"))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.get("user") is None:
+            flash("Faça login para continuar.", "error")
+            return redirect(url_for("auth.login"))
+        # Re-verificação server-side: g.user.role veio do banco nesta mesma
+        # requisição (before_request, em app.py), nunca de sessão/cookie/form.
+        # É essa checagem — não a existência de um link visível no menu — que
+        # bloqueia escalação de privilégio.
+        if g.user.role != ROLE_ADMIN:
+            abort(403)
         return view(*args, **kwargs)
 
     return wrapped

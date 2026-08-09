@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from extensions import db
-from models import User
+from models import ROLE_USER, User
 
 bp = Blueprint("auth", __name__)
 
@@ -27,7 +27,7 @@ def register():
             flash("Usuário ou e-mail já cadastrado.", "error")
             return render_template("register.html")
 
-        user = User(username=username, email=email)
+        user = User(username=username, email=email, role=ROLE_USER)
         user.set_password(password)
         db.session.add(user)
         db.session.commit()

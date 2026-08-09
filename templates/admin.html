@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Painel Admin{% endblock %}
+{% block content %}
+<h1>Painel admin</h1>
+<p class="muted">Visível e acessível só para contas com <code>role = admin</code>,
+verificado no servidor a partir do banco a cada requisição — nunca a partir
+de dado enviado pelo navegador.</p>
+
+<table>
+<tr><th>ID</th><th>Usuário</th><th>E-mail</th><th>Papel</th></tr>
+{% for u in users %}
+<tr>
+<td>{{ u.id }}</td>
+<td>{{ u.username }}</td>
+<td>{{ u.email }}</td>
+<td><span class="badge {{ u.role }}">{{ u.role }}</span></td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

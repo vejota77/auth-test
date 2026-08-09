@@ -7,5 +7,12 @@
 <table>
 <tr><th>Usuário</th><td>{{ current_user.username }}</td></tr>
 <tr><th>E-mail</th><td>{{ current_user.email }}</td></tr>
+<tr><th>Papel</th><td><span class="badge {{ current_user.role }}">{{ current_user.role }}</span></td></tr>
 </table>
+
+{% if current_user.is_admin %}
+<div class="row" style="margin-top:16px;">
+<a href="{{ url_for('admin.panel') }}">🛡 Painel admin</a>
+</div>
+{% endif %}
 {% endblock %}

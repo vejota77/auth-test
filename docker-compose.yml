@@ -4,6 +4,16 @@ services:
     ports:
       - "5000:5000"
     environment:
+      # NOTA (fragmento 11 do hardening -- ver db/init/01-create-app-role.sh):
+      # "web" continua conectando como "auth" (dono/superusuário de
+      # bootstrap do cluster), não como o papel restrito "authtest_app"
+      # criado abaixo. Motivo: `db.create_all()` roda em todo start de
+      # app.py e precisa de privilégio de DDL (CREATE TABLE) na primeira
+      # subida -- privilégio que o papel de aplicação, de propósito, não
+      # tem. Trocar "web" para o papel restrito exigiria separar a criação
+      # de schema (migração) da conexão de runtime, fora do escopo deste
+      # fragmento (não altera app.py/models.py). O papel restrito já existe
+      # e está pronto para essa troca futura.
       DATABASE_URL: postgresql+psycopg2://auth:${POSTGRES_PASSWORD:-authpass}@db:5432/authtest
       SECRET_KEY: ${SECRET_KEY}
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY}
@@ -19,8 +29,21 @@ services:
       POSTGRES_USER: auth
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-authpass}
       POSTGRES_DB: authtest
+      # Papel de aplicação com privilégio mínimo (SELECT/INSERT/UPDATE/
+      # DELETE, sem DDL) -- criado por db/init/01-create-app-role.sh na
+      # primeira inicialização do volume. Ver esse script para a citação
+      # completa da documentação oficial de GRANT/REVOKE e atributos de
+      # role usada nas decisões abaixo.
+      AUTH_APP_ROLE: ${AUTH_APP_ROLE:-authtest_app}
+      AUTH_APP_PASSWORD: ${AUTH_APP_PASSWORD:?defina AUTH_APP_PASSWORD no .env (ver .env.example)}
     volumes:
       - db_data:/var/lib/postgresql/data
+      # Mecanismo de inicialização documentado pela imagem oficial
+      # postgres:16 -- https://hub.docker.com/_/postgres, seção
+      # "Initialization scripts": todo .sh executável e .sql em
+      # /docker-entrypoint-initdb.d/ roda uma única vez, na primeira
+      # inicialização do volume de dados (diretório vazio).
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U auth -d authtest"]
       interval: 5s

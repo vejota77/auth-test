@@ -5,6 +5,7 @@ from crypto_utils import decrypt_text, encrypt_text
 from decorators import login_required
 from extensions import db
 from models import Secret
+from security import validate_csrf
 
 bp = Blueprint("secrets", __name__)
 
@@ -13,6 +14,7 @@ bp = Blueprint("secrets", __name__)
 @login_required
 def view():
     if request.method == "POST":
+        validate_csrf()
         plaintext = (request.form.get("secret_text") or "").strip()
         if not plaintext:
             flash("Digite um texto antes de salvar.", "error")

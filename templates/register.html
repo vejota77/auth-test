@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Crie sua conta</h1>
 <form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 <label for="username">Usuário</label>
 <input id="username" name="username" placeholder="seu_usuario" required />
 

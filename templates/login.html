@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Entrar</h1>
 <form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
 <label for="login_id">Usuário ou E-mail</label>
 <input id="login_id" name="login_id" placeholder="usuario ou voce@exemplo.com" required />
 

@@ -6,6 +6,7 @@ from cli import promote_admin_command
 from config import load_config
 from extensions import db
 from models import User
+from security import csrf_token
 
 
 def create_app() -> Flask:
@@ -13,6 +14,7 @@ def create_app() -> Flask:
     load_config(app)
     db.init_app(app)
     app.cli.add_command(promote_admin_command)
+    app.jinja_env.globals["csrf_token"] = csrf_token
 
     with app.app_context():
         os.makedirs(os.path.join(app.root_path, "instance"), exist_ok=True)
@@ -24,6 +26,18 @@ def create_app() -> Flask:
 
 
 def register_hooks(app: Flask) -> None:
+    @app.after_request
+    def security_headers(response):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        )
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.before_request
     def load_logged_in_user():
         user_id = session.get("user_id")

@@ -6,8 +6,10 @@ construído sobre Flask + SQLAlchemy.
 
 ## O que este projeto demonstra
 
-- **Autenticação**: senha nunca armazenada em texto claro — só o hash
-  (`werkzeug.security`, scrypt). Sessão guarda apenas o `id` do usuário.
+- **Autenticação**: senha nunca armazenada em texto claro — só hash scrypt.
+  A política aceita 12–72 caracteres, portanto é compatível com uma futura
+  migração para bcrypt sem truncamento silencioso. A sessão guarda só o `id`
+  e expira após oito horas.
 - **Autorização / least privilege**: rota `/admin` só é acessível a contas
   com `role = admin`. O papel é **sempre lido do banco a cada requisição**
   (`app.py`, `before_request` → `g.user`), nunca de sessão, cookie ou campo
@@ -77,9 +79,36 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
 
+O gate local e da CI é:
+
+```bash
+ruff check .
+python -m compileall -q app.py blueprints cli.py config.py crypto_utils.py decorators.py extensions.py models.py security.py
+pytest
+git diff --check
+```
+
+Cobertura mínima é 90%; o baseline medido no fechamento do MVP foi 95%.
 Cobertura: registro, login (sucesso/falha), **bloqueio de escalação de
 privilégio** (`tests/test_privilege_escalation.py` — o teste mais
 importante do repo), e round-trip de criptografia dos segredos.
+
+## Controles de segurança
+
+- cookie de sessão `HttpOnly`, `SameSite=Lax`, `Secure` em produção e sem
+  renovação implícita de prazo;
+- `SECRET_KEY` obrigatória em todos os ambientes e com pelo menos 32
+  caracteres em produção; debug recusado em produção;
+- CSRF obrigatório em todos os formulários mutáveis; logout é somente POST;
+- limite de login por IP **e** conta, com expiração/limpeza de estado. É
+  deliberadamente por processo: uma implantação multi-worker deve usar store
+  compartilhado antes de escalar;
+- falha de login uniforme e custo dummy quando a conta não existe, reduzindo
+  enumeração temporal;
+- CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` e `no-store`;
+- não existe conta admin automática; promoção ocorre exclusivamente via CLI
+  local. Consultas seguem SQLAlchemy parametrizado e SQLite usa caminho
+  absoluto estável em `instance/`.
 
 ## Estrutura
 
@@ -124,5 +153,6 @@ automaticamente, sem precisar expor uma variável `app` global.
   `Flask.test_client()`, não via Postgres real.
 - Servidor de desenvolvimento do Flask (`app.run`) não é adequado para
   produção — para isso, um WSGI server (gunicorn/uwsgi) atrás de um proxy.
-- Sem rate limiting em `/login` — força bruta de senha não é mitigada nesta
-  versão.
+- O rate limiter em memória não é distribuído; antes de múltiplos processos,
+  configurar backend compartilhado (por exemplo Redis) e proxy confiável para
+  identificação de IP.

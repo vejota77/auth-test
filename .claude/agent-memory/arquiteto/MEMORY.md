@@ -1,0 +1,2 @@
+- [Regras de hardening do auth-test](regras-hardening-auth-test.md) — citar doc oficial sempre + toda função de segurança tem teste, sem exceção
+- [Plano de hardening auth-test (12 etapas)](plano-hardening-auth-test.md) — o que já existia vs. o que foi proposto do zero, e as 2 exceções de teste manual

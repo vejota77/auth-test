@@ -13,10 +13,13 @@ def app(monkeypatch, tmp_path):
     monkeypatch.setenv("FLASK_DEBUG", "0")
 
     from app import create_app
+    from security import login_rate_limiter
 
+    login_rate_limiter.reset()
     application = create_app()
     application.config["TESTING"] = True
     yield application
+    login_rate_limiter.reset()
 
 
 @pytest.fixture
@@ -24,17 +27,28 @@ def client(app):
     return app.test_client()
 
 
-def register(client, username="alice", email="alice@example.com", password="senha123"):
+def csrf(client, path="/register"):
+    client.get(path)
+    with client.session_transaction() as sess:
+        return sess["csrf_token"]
+
+
+def register(client, username="alice", email="alice@example.com", password="senha-segura-123"):
     return client.post(
         "/register",
-        data={"username": username, "email": email, "password": password},
+        data={
+            "username": username,
+            "email": email,
+            "password": password,
+            "csrf_token": csrf(client),
+        },
         follow_redirects=True,
     )
 
 
-def login(client, login_id="alice", password="senha123"):
+def login(client, login_id="alice", password="senha-segura-123"):
     return client.post(
         "/login",
-        data={"login_id": login_id, "password": password},
+        data={"login_id": login_id, "password": password, "csrf_token": csrf(client, "/login")},
         follow_redirects=True,
     )

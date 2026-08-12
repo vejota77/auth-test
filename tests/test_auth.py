@@ -7,8 +7,8 @@ def test_register_creates_user_with_hashed_password(app, client):
     with app.app_context():
         user = User.query.filter_by(username="alice").first()
         assert user is not None
-        assert user.password_hash != "senha123"
-        assert user.check_password("senha123")
+        assert user.password_hash != "senha-segura-123"
+        assert user.check_password("senha-segura-123")
 
 
 def test_register_duplicate_username_rejected(client):
@@ -19,7 +19,7 @@ def test_register_duplicate_username_rejected(client):
 
 def test_register_short_password_rejected(client):
     resp = register(client, password="123")
-    assert "mínimo 6 caracteres" in resp.get_data(as_text=True)
+    assert "entre 12 e 72" in resp.get_data(as_text=True)
 
 
 def test_login_success_redirects_to_home(client):

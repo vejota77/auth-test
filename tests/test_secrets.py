@@ -7,7 +7,12 @@ def test_secret_is_stored_encrypted_not_plaintext(app, client):
     register(client)
     login(client)
     original = "minha senha do banco é 1234"
-    client.post("/secrets", data={"secret_text": original}, follow_redirects=True)
+    from tests.conftest import csrf
+    client.post(
+        "/secrets",
+        data={"secret_text": original, "csrf_token": csrf(client, "/secrets")},
+        follow_redirects=True,
+    )
     with app.app_context():
         entry = Secret.query.first()
         assert entry is not None
@@ -19,7 +24,12 @@ def test_secret_roundtrip_decrypts_correctly(app, client):
     register(client)
     login(client)
     original = "nota sensível para a entrevista"
-    client.post("/secrets", data={"secret_text": original}, follow_redirects=True)
+    from tests.conftest import csrf
+    client.post(
+        "/secrets",
+        data={"secret_text": original, "csrf_token": csrf(client, "/secrets")},
+        follow_redirects=True,
+    )
     with app.app_context():
         entry = Secret.query.first()
         assert decrypt_text(entry.ciphertext) == original
@@ -30,8 +40,13 @@ def test_secrets_page_shows_only_own_entries(client):
     register(client, username="bob", email="bob@example.com")
 
     login(client, login_id="alice")
-    client.post("/secrets", data={"secret_text": "segredo da alice"}, follow_redirects=True)
-    client.get("/logout")
+    from tests.conftest import csrf
+    client.post(
+        "/secrets",
+        data={"secret_text": "segredo da alice", "csrf_token": csrf(client, "/secrets")},
+        follow_redirects=True,
+    )
+    client.post("/logout", data={"csrf_token": csrf(client, "/")})
 
     login(client, login_id="bob")
     resp = client.get("/secrets")

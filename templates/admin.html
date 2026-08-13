@@ -1,20 +1,40 @@
 {% extends 'base.html' %}
-{% block title %}Painel Admin{% endblock %}
+{% block title %}Painel Admin — Matrix Mainframe Control{% endblock %}
 {% block content %}
-<h1>Painel admin</h1>
-<p class="muted">Visível e acessível só para contas com <code>role = admin</code>,
-verificado no servidor a partir do banco a cada requisição — nunca a partir
-de dado enviado pelo navegador.</p>
+<div class="cyber-art-banner" style="border-color: #ff8833; background: rgba(35, 12, 4, 0.7);">
+  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ffaa66" stroke-width="1.5">
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+    <path d="M12 8v4M12 16h.01"></path>
+  </svg>
+  <div>
+    <div style="font-size:0.75rem; color:#ffaa66; letter-spacing:1px;">[ LEVEL 4 CLEARANCE // ADMIN MAINFRAME ]</div>
+    <div style="font-weight:bold; color:#ffddaa;">ROLE-BASED ACCESS CONTROL (RBAC)</div>
+  </div>
+</div>
 
-<table>
-<tr><th>ID</th><th>Usuário</th><th>E-mail</th><th>Papel</th></tr>
-{% for u in users %}
-<tr>
-<td>{{ u.id }}</td>
-<td>{{ u.username }}</td>
-<td>{{ u.email }}</td>
-<td><span class="badge {{ u.role }}">{{ u.role }}</span></td>
-</tr>
-{% endfor %}
+<h1>Painel admin</h1>
+<p class="muted">
+  Visível e acessível só para contas com <code>role = admin</code>, verificado no servidor a partir do banco a cada requisição — nunca a partir de dado enviado pelo navegador.
+</p>
+
+<table style="margin-top:20px;">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Usuário</th>
+      <th>E-mail</th>
+      <th>Papel</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for u in users %}
+    <tr>
+      <td>#{{ u.id }}</td>
+      <td style="color:var(--matrix-green-bright); font-weight:bold;">{{ u.username }}</td>
+      <td>{{ u.email }}</td>
+      <td><span class="badge {{ u.role }}">{{ u.role }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
 </table>
 {% endblock %}

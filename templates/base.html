@@ -3,59 +3,530 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{% block title %}Auth Flask{% endblock %}</title>
+<title>{% block title %}Auth Flask — Matrix Protocol{% endblock %}</title>
 <style>
-body { font-family: system-ui, Arial, sans-serif; background:#0f172a; color:#e2e8f0; }
-.container { max-width: 520px; margin: 48px auto; padding: 24px; background:#111827; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-h1, h2 { margin: 0 0 16px; }
-a { color: #93c5fd; text-decoration: none; }
-form { display: grid; gap: 12px; }
-label { font-size: .95rem; }
-input, textarea { padding: 10px 12px; border-radius: 10px; border: 1px solid #374151; background:#0b1220; color:#e5e7eb; font-family: inherit; }
-button { padding: 10px 14px; border: 0; border-radius: 10px; background:#3b82f6; color:white; cursor:pointer; }
-button.danger { background:#7f1d1d; }
-.row { display:flex; justify-content: space-between; gap: 12px; }
-.flash { padding:10px 12px; border-radius:8px; margin:8px 0; font-size:.95rem; }
-.flash.error { background:#7f1d1d; color:#fecaca; }
-.flash.success { background:#065f46; color:#a7f3d0; }
-.muted { color:#94a3b8; font-size:.9rem; }
-.badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.75rem; font-weight:600; }
-.badge.admin { background:#7c2d12; color:#fed7aa; }
-.badge.user { background:#1e3a8a; color:#bfdbfe; }
-table { width:100%; border-collapse: collapse; margin-top: 12px; }
-th, td { text-align:left; padding:8px; border-bottom:1px solid #374151; font-size:.9rem; }
-.secret-item { background:#0b1220; border:1px solid #374151; border-radius:10px; padding:10px 12px; margin-bottom:8px; }
-nav { text-align:center; margin-top:16px; }
+  :root {
+    --bg-black: #020804;
+    --card-bg: rgba(5, 16, 8, 0.88);
+    --card-header: rgba(10, 32, 16, 0.95);
+    --matrix-green: #00ff66;
+    --matrix-green-bright: #88ffbb;
+    --matrix-green-dim: #00772e;
+    --matrix-green-dark: #003314;
+    --matrix-glow: 0 0 12px rgba(0, 255, 102, 0.4);
+    --matrix-glow-strong: 0 0 20px rgba(0, 255, 102, 0.7);
+    --border-color: rgba(0, 255, 102, 0.35);
+    --border-color-glow: rgba(0, 255, 102, 0.6);
+    --text-color: #00ff66;
+    --text-muted: #00b347;
+    --text-dim: #006628;
+    --danger-red: #ff3344;
+    --danger-glow: 0 0 12px rgba(255, 51, 68, 0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Courier New', Courier, 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+    background-color: var(--bg-black);
+    color: var(--text-color);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow-x: hidden;
+    padding: 24px 12px;
+  }
+
+  /* Matrix Rain Canvas */
+  #matrix-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.45;
+  }
+
+  /* CRT Scanlines & Vignette Overlay */
+  .crt-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      rgba(18, 16, 16, 0) 50%, 
+      rgba(0, 0, 0, 0.35) 50%
+    ), linear-gradient(
+      90deg,
+      rgba(255, 0, 0, 0.03),
+      rgba(0, 255, 0, 0.01),
+      rgba(0, 0, 255, 0.03)
+    );
+    background-size: 100% 3px, 6px 100%;
+    box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.85);
+  }
+
+  /* Main Cyber Terminal Container */
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 580px;
+    margin: 20px auto;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: var(--matrix-glow), inset 0 0 15px rgba(0, 255, 102, 0.05);
+    backdrop-filter: blur(8px);
+    overflow: hidden;
+  }
+
+  /* Cyber HUD Corner Elements */
+  .container::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 12px; height: 12px;
+    border-top: 2px solid var(--matrix-green);
+    border-left: 2px solid var(--matrix-green);
+    z-index: 12;
+  }
+  .container::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0; width: 12px; height: 12px;
+    border-bottom: 2px solid var(--matrix-green);
+    border-right: 2px solid var(--matrix-green);
+    z-index: 12;
+  }
+
+  /* Terminal Top Header Bar */
+  .terminal-bar {
+    background: var(--card-header);
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .terminal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--matrix-green-bright);
+    font-weight: bold;
+    text-shadow: 0 0 6px var(--matrix-green);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--matrix-green);
+    border-radius: 50%;
+    box-shadow: var(--matrix-glow-strong);
+    animation: pulse 2s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  .terminal-controls {
+    display: flex;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
+  /* Content Padding */
+  .content-body {
+    padding: 28px 24px;
+  }
+
+  /* Headings */
+  h1, h2 {
+    color: var(--matrix-green-bright);
+    text-shadow: var(--matrix-glow);
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h2 { font-size: 1.2rem; }
+
+  /* Links & Typography */
+  a {
+    color: var(--matrix-green-bright);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border-bottom: 1px dashed var(--border-color);
+    padding-bottom: 1px;
+  }
+  a:hover {
+    color: #ffffff;
+    text-shadow: var(--matrix-glow-strong);
+    border-bottom-style: solid;
+    border-bottom-color: var(--matrix-green);
+  }
+
+  /* Forms & Inputs */
+  form {
+    display: grid;
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background: rgba(0, 15, 6, 0.9);
+    color: var(--matrix-green-bright);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: all 0.25s ease;
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.8);
+  }
+
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--matrix-green);
+    box-shadow: var(--matrix-glow), inset 0 0 10px rgba(0, 255, 102, 0.15);
+    background: rgba(0, 24, 10, 0.95);
+  }
+
+  /* Buttons */
+  button, .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border: 1px solid var(--matrix-green);
+    border-radius: 4px;
+    background: rgba(0, 40, 16, 0.8);
+    color: var(--matrix-green-bright);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: var(--matrix-glow);
+    position: relative;
+    overflow: hidden;
+  }
+
+  button:hover, .btn:hover {
+    background: var(--matrix-green);
+    color: #020804;
+    box-shadow: var(--matrix-glow-strong);
+    transform: translateY(-1px);
+  }
+
+  button:active, .btn:active {
+    transform: translateY(0);
+  }
+
+  button.danger {
+    border-color: var(--danger-red);
+    background: rgba(40, 5, 8, 0.8);
+    color: #ff99a0;
+    box-shadow: var(--danger-glow);
+  }
+  button.danger:hover {
+    background: var(--danger-red);
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(255, 51, 68, 0.8);
+  }
+
+  /* Flash Alert Banners */
+  .flash {
+    padding: 12px 14px;
+    border-radius: 4px;
+    margin: 12px 0 16px;
+    font-size: 0.9rem;
+    border-left: 4px solid var(--matrix-green);
+    background: rgba(0, 40, 16, 0.85);
+    color: var(--matrix-green-bright);
+    box-shadow: var(--matrix-glow);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .flash.error {
+    border-left-color: var(--danger-red);
+    background: rgba(45, 8, 12, 0.9);
+    color: #ffb3b8;
+    box-shadow: var(--danger-glow);
+  }
+  .flash.success {
+    border-left-color: var(--matrix-green);
+    background: rgba(0, 45, 18, 0.9);
+    color: var(--matrix-green-bright);
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+  }
+  .badge.admin {
+    background: rgba(80, 20, 0, 0.6);
+    color: #ffaa66;
+    border-color: #ff8833;
+    box-shadow: 0 0 8px rgba(255, 136, 51, 0.4);
+  }
+  .badge.user {
+    background: rgba(0, 50, 25, 0.6);
+    color: var(--matrix-green-bright);
+    border-color: var(--matrix-green);
+    box-shadow: var(--matrix-glow);
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(0, 255, 102, 0.15);
+    font-size: 0.9rem;
+  }
+  th {
+    background: rgba(0, 30, 12, 0.9);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0, 40, 16, 0.4); }
+
+  /* Secret Cards */
+  .secret-item {
+    background: rgba(0, 15, 6, 0.9);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
+    position: relative;
+  }
+  .secret-item::before {
+    content: '🔒 ENC:';
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* Utility classes */
+  .muted {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .cyber-art-banner {
+    margin-bottom: 16px;
+    padding: 8px;
+    background: rgba(0, 25, 10, 0.6);
+    border: 1px dashed var(--border-color);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cyber-art-banner svg {
+    flex-shrink: 0;
+  }
+
+  /* Nav Footer */
+  nav {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--border-color);
+    text-align: center;
+    font-size: 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Matrix Footer Credit */
+  .matrix-footer {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-top: 14px;
+    letter-spacing: 1px;
+  }
 </style>
 </head>
 <body>
+<canvas id="matrix-canvas"></canvas>
+<div class="crt-overlay"></div>
+
 <div class="container">
-{% with messages = get_flashed_messages(with_categories=true) %}
-{% if messages %}
-{% for category, message in messages %}
-<div class="flash {{ category }}">{{ message }}</div>
-{% endfor %}
-{% endif %}
-{% endwith %}
+  <div class="terminal-bar">
+    <div class="terminal-title">
+      <div class="status-dot"></div>
+      <span>ATLAS // MATRIX AUTH SYS v3.1</span>
+    </div>
+    <div class="terminal-controls">
+      <span>[SYS: ONLINE]</span>
+      <span>[SEC: FERNET]</span>
+    </div>
+  </div>
 
+  <div class="content-body">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="flash {{ category }}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
 
-{% block content %}{% endblock %}
+    {% block content %}{% endblock %}
 
+    <nav>
+      {% if current_user %}
+      <a href="{{ url_for('main.home') }}">$ home</a>
+      <span>|</span>
+      <a href="{{ url_for('secrets.view') }}">$ segredos</a>
+      <span>|</span>
+      {% if current_user.is_admin %}
+      <a href="{{ url_for('admin.panel') }}">$ admin</a>
+      <span>|</span>
+      {% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}" style="display:inline; margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" style="padding: 4px 10px; font-size: 0.75rem;">$ sair</button>
+      </form>
+      {% else %}
+      <a href="{{ url_for('auth.login') }}">$ entrar</a>
+      <span>|</span>
+      <a href="{{ url_for('auth.register') }}">$ cadastrar</a>
+      {% endif %}
+    </nav>
 
-<nav class="muted">
-{% if current_user %}
-<a href="{{ url_for('main.home') }}">Home</a> ·
-<a href="{{ url_for('secrets.view') }}">Meus segredos</a> ·
-{% if current_user.is_admin %}<a href="{{ url_for('admin.panel') }}">Admin</a> ·{% endif %}
-<form method="post" action="{{ url_for('auth.logout') }}" style="display:inline">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-<button type="submit">Sair</button>
-</form>
-{% else %}
-<a href="{{ url_for('auth.login') }}">Login</a> ·
-<a href="{{ url_for('auth.register') }}">Cadastro</a>
-{% endif %}
-</nav>
+    <div class="matrix-footer">
+      [ PROTOCOL: AES-256-FERNET // ATLAS SECURE NODES ]
+    </div>
+  </div>
 </div>
+
+<script>
+  (function() {
+    const canvas = document.getElementById('matrix-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
+    const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*<>/\\{}[]=+:;';
+    const alphabet = katakana + latin;
+
+    const fontSize = 14;
+    let columns = Math.floor(canvas.width / fontSize);
+    let drops = Array(columns).fill(1);
+
+    function draw() {
+      ctx.fillStyle = 'rgba(2, 8, 4, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#00ff66';
+      ctx.font = fontSize + 'px monospace';
+
+      const currentCols = Math.floor(canvas.width / fontSize);
+      if (drops.length !== currentCols) {
+        drops = Array(currentCols).fill(1);
+      }
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        const x = i * fontSize;
+        const y = drops[i] * fontSize;
+
+        // Bright white drop head occasionally
+        if (Math.random() > 0.95) {
+          ctx.fillStyle = '#ffffff';
+        } else {
+          ctx.fillStyle = '#00ff66';
+        }
+
+        ctx.fillText(text, x, y);
+
+        if (y > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+
+    setInterval(draw, 35);
+  })();
+</script>
 </body>
 </html>

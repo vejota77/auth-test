@@ -1,19 +1,45 @@
 {% extends 'base.html' %}
-{% block title %}Início{% endblock %}
+{% block title %}Início — Matrix Protocol{% endblock %}
 {% block content %}
+<div class="cyber-art-banner">
+  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#00ff66" stroke-width="1.5">
+    <rect x="2" y="2" width="20" height="20" rx="4"></rect>
+    <path d="M7 10h10M7 14h7"></path>
+    <circle cx="17" cy="14" r="1" fill="#00ff66"></circle>
+    <path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path>
+  </svg>
+  <div>
+    <div style="font-size:0.75rem; color:var(--text-muted); letter-spacing:1px;">[ SYSTEM IDENTITY NODE ]</div>
+    <div style="font-weight:bold; color:var(--matrix-green-bright);">AUTENTICADO COM SUCESSO</div>
+  </div>
+</div>
+
 <h1>Olá, {{ current_user.username }}</h1>
 <p class="muted">Você está autenticado.</p>
 
-<table>
-<tr><th>Usuário</th><td>{{ current_user.username }}</td></tr>
-<tr><th>E-mail</th><td>{{ current_user.email }}</td></tr>
-<tr><th>Papel</th><td><span class="badge {{ current_user.role }}">{{ current_user.role }}</span></td></tr>
+<table style="margin-top:16px;">
+  <tr>
+    <th>Usuário</th>
+    <td>{{ current_user.username }}</td>
+  </tr>
+  <tr>
+    <th>E-mail</th>
+    <td>{{ current_user.email }}</td>
+  </tr>
+  <tr>
+    <th>Papel</th>
+    <td><span class="badge {{ current_user.role }}">{{ current_user.role }}</span></td>
+  </tr>
 </table>
 
-<div class="row" style="margin-top:16px;">
-<a href="{{ url_for('secrets.view') }}">🔒 Meus segredos cifrados</a>
-{% if current_user.is_admin %}
-<a href="{{ url_for('admin.panel') }}">🛡 Painel admin</a>
-{% endif %}
+<div class="row" style="margin-top:20px;">
+  <a href="{{ url_for('secrets.view') }}" class="btn" style="text-decoration:none;">
+    <span>🔒</span> Meus segredos cifrados
+  </a>
+  {% if current_user.is_admin %}
+  <a href="{{ url_for('admin.panel') }}" class="btn" style="text-decoration:none; border-color:#ff8833; color:#ffaa66;">
+    <span>🛡</span> Painel admin
+  </a>
+  {% endif %}
 </div>
 {% endblock %}
